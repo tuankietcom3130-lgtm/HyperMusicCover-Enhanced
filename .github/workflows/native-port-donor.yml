@@ -1,0 +1,52 @@
+name: Native port donor APK
+on:
+  push:
+    branches: [native-port-ci-17a9d5e]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  donor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Lewewe/HyperMusicCover-Enhanced
+          ref: 17a9d5e01fc76932c8d95b6f979cd2ee2baecf57
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare compile SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ ! -e "$SDK/platforms/android-37/android.jar" ]; then
+            if [ ! -e "$SDK/platforms/android-37.0/android.jar" ]; then
+              sdkmanager --channel=3 "platforms;android-37.0" || sdkmanager --channel=3 "platforms;android-37"
+            fi
+            if [ ! -e "$SDK/platforms/android-37" ] && [ -e "$SDK/platforms/android-37.0/android.jar" ]; then
+              ln -s android-37.0 "$SDK/platforms/android-37"
+            fi
+          fi
+          test -f "$SDK/platforms/android-37/android.jar"
+      - name: Build unminified debug donor
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "17a9d5e01fc76932c8d95b6f979cd2ee2baecf57"
+          bash gradlew :app:assembleDebug --no-daemon
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/HMC-1.1.9-17a9d5e-debug-donor.apk
+          git rev-parse HEAD > dist/UPSTREAM-COMMIT.txt
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HMC-1.1.9-17a9d5e-debug-donor
+          path: dist/
+          if-no-files-found: error
