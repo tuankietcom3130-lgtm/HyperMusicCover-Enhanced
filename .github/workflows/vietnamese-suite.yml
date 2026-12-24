@@ -1,0 +1,36 @@
+name: Vietnamese HMC-E and extension suite
+on:
+  push:
+    branches: [build/vi-suite-1.2.0]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.repository == 'tuankietcom3130-lgtm/HyperMusicCover-Enhanced'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+      - name: Install SDK platforms
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-37" "platforms;android-37.2" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Build and verify all five Vietnamese APKs
+        run: bash localization/extensions/build-suite.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HMC-E-1.2.0-Vietnamese-suite
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30

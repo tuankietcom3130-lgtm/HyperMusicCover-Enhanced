@@ -1,0 +1,282 @@
+diff --git a/src/main/java/com/os4/alive/AlivePreviewRenderer.java b/src/main/java/com/os4/alive/AlivePreviewRenderer.java
+index fbb3e05..1be015a 100644
+--- a/src/main/java/com/os4/alive/AlivePreviewRenderer.java
++++ b/src/main/java/com/os4/alive/AlivePreviewRenderer.java
+@@ -4,6 +4,7 @@
+ package com.os4.alive;
+ 
+ import android.content.Context;
++import android.content.res.Resources;
+ import android.graphics.BlurMaskFilter;
+ import android.graphics.Canvas;
+ import android.graphics.Color;
+@@ -34,14 +35,31 @@ final class AlivePreviewRenderer implements AlivePreview {
+     private static final int LIFT_RETURN_MS = 280;
+     private static final float HDR_SHORT_GLOW = 0.72f;
+ 
+-    private static final PreviewLine[] LINES = {
+-            new PreviewLine("alive in every color", 0, 2800,
+-                    new int[]{0, 800, 1200, 1900}, new int[]{700, 1100, 1800, 2600}),
+-            new PreviewLine("glow with the music", 3000, 5400,
+-                    new int[]{3000, 3800, 4200, 4600}, new int[]{3700, 4100, 4500, 5400}),
+-            new PreviewLine("painted by the cover", 5600, 8300,
+-                    new int[]{5600, 6500, 6900, 7300}, new int[]{6400, 6800, 7200, 8300})
+-    };
++    private final PreviewLine[] lines;
++
++    private static PreviewLine[] sampleLines(Context context) {
++        String first = "alive in every color";
++        String second = "glow with the music";
++        String third = "painted by the cover";
++        try {
++            Context extension = context.createPackageContext("com.puhboo.hyperstanza", 0);
++            Resources res = extension.createConfigurationContext(context.getResources().getConfiguration())
++                    .getResources();
++            first = res.getString(R.string.preview_line_1);
++            second = res.getString(R.string.preview_line_2);
++            third = res.getString(R.string.preview_line_3);
++        } catch (Exception unavailable) {
++            // Preserve the English sample when the extension resources are inaccessible.
++        }
++        return new PreviewLine[]{
++                new PreviewLine(first, 0, 2800,
++                        new int[]{0, 800, 1200, 1900}, new int[]{700, 1100, 1800, 2600}),
++                new PreviewLine(second, 3000, 5400,
++                        new int[]{3000, 3800, 4200, 4600}, new int[]{3700, 4100, 4500, 5400}),
++                new PreviewLine(third, 5600, 8300,
++                        new int[]{5600, 6500, 6900, 7300}, new int[]{6400, 6800, 7200, 8300})
++        };
++    }
+ 
+     private final Context context;
+     private final float density;
+@@ -64,6 +82,7 @@ final class AlivePreviewRenderer implements AlivePreview {
+         this.context = app != null ? app : context;
+         this.density = density;
+         this.mode = AliveLyricsEffects.clampMode(mode);
++        this.lines = sampleLines(context);
+         this.style = mode;
+         textPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+         textPaint.setTextAlign(Paint.Align.LEFT);
+@@ -104,7 +123,7 @@ final class AlivePreviewRenderer implements AlivePreview {
+         }
+         boolean live = liveLine != null;
+         int ms = live ? liveMs() : (int) (timeMs % LOOP_MS);
+-        PreviewLine line = live ? liveLine : LINES[focusAt(ms)];
++        PreviewLine line = live ? liveLine : lines[focusAt(ms)];
+         drawBackdrop(canvas, width, height, timeMs);
+         drawSampleLine(canvas, width, height, ms, line);
+     }
+@@ -126,13 +145,13 @@ final class AlivePreviewRenderer implements AlivePreview {
+         int ms = (int) (timeMs % LOOP_MS);
+         int focus = focusAt(ms);
+         metaphor.draw(canvas, width, height, height * 0.18f, height * 0.84f,
+-                Arrays.asList(LINES), focus, -1, ms, 1f, false, 1);
++                Arrays.asList(lines), focus, -1, ms, 1f, false, 1);
+     }
+ 
+-    private static int focusAt(int ms) {
++    private int focusAt(int ms) {
+         int focus = 0;
+-        for (int i = 1; i < LINES.length; i++) {
+-            if (ms >= LINES[i].aliveStart()) focus = i;
++        for (int i = 1; i < lines.length; i++) {
++            if (ms >= lines[i].aliveStart()) focus = i;
+         }
+         return focus;
+     }
+diff --git a/src/main/java/com/os4/alive/AliveProvider.java b/src/main/java/com/os4/alive/AliveProvider.java
+index 275a537..23783c7 100644
+--- a/src/main/java/com/os4/alive/AliveProvider.java
++++ b/src/main/java/com/os4/alive/AliveProvider.java
+@@ -9,6 +9,7 @@ import android.content.Intent;
+ import android.content.SharedPreferences;
+ import android.content.pm.PackageManager;
+ import android.content.pm.ResolveInfo;
++import android.content.res.Configuration;
+ import android.database.Cursor;
+ import android.service.media.MediaBrowserService;
+ import android.net.Uri;
+@@ -21,6 +22,7 @@ import java.util.Collections;
+ import java.util.HashSet;
+ import java.util.LinkedHashMap;
+ import java.util.List;
++import java.util.Locale;
+ 
+ /** Settings and schema for the alive-lyrics extension; the host controls them over this bridge. */
+ public final class AliveProvider extends ContentProvider {
+@@ -102,8 +104,18 @@ public final class AliveProvider extends ContentProvider {
+         }
+     }
+ 
+-    private Bundle schema() {
++    private Bundle schema(Bundle data) {
+         Context c = getContext();
++        // The HMC-E settings language can differ from the device language.
++        String tag = data == null ? null : data.getString("locale");
++        if (tag != null && !tag.isEmpty()) {
++            Locale locale = Locale.forLanguageTag(tag);
++            if (!locale.getLanguage().isEmpty()) {
++                Configuration config = new Configuration(c.getResources().getConfiguration());
++                config.setLocale(locale);
++                c = c.createConfigurationContext(config);
++            }
++        }
+         ArrayList<String> choices = new ArrayList<>();
+         choices.add(c.getString(R.string.schema_mode_off));
+         choices.add(c.getString(R.string.schema_mode_subtle));
+@@ -174,7 +186,7 @@ public final class AliveProvider extends ContentProvider {
+         if (!own && !host && !wake && !system) throw new SecurityException("Untrusted HyperStanza bridge caller");
+         if ("schema".equals(method)) {
+             if (!host && !own) throw new SecurityException("Only the host can read the settings page");
+-            return schema();
++            return schema(data);
+         } else if ("configure".equals(method)) {
+             if (!host && !own) throw new SecurityException("Only the host can configure HyperStanza");
+             if (data != null) {
+diff --git a/src/main/java/com/os4/alive/MascotCompanion.java b/src/main/java/com/os4/alive/MascotCompanion.java
+index d36505d..9b23049 100644
+--- a/src/main/java/com/os4/alive/MascotCompanion.java
++++ b/src/main/java/com/os4/alive/MascotCompanion.java
+@@ -52,6 +52,7 @@ final class MascotCompanion implements AliveCompanion {
+     private final RectF pillRect = new RectF();
+     private final Rect src = new Rect();
+     private final RectF dst = new RectF();
++    private Resources localizedResources;
+     private Bitmap mascot;
+     private Bitmap searchMascot;
+     private String[] messages = {""};
+@@ -96,12 +97,22 @@ final class MascotCompanion implements AliveCompanion {
+         bitmapPaint.setFilterBitmap(true);
+         labelPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
+         labelPaint.setTextAlign(Paint.Align.CENTER);
+-        loadResources();
++        loadResources(context);
+     }
+ 
+-    private void loadResources() {
++    private void loadResources(Context displayContext) {
+         try {
+-            Resources res = context.getPackageManager().getResourcesForApplication(PKG);
++            // This is rendered in SystemUI. Resolve the extension resources for the
++            // display context's locale, not the extension provider's process.
++            Resources res;
++            try {
++                res = displayContext.createPackageContext(PKG, 0)
++                        .createConfigurationContext(displayContext.getResources().getConfiguration())
++                        .getResources();
++            } catch (Exception unavailable) {
++                res = context.getPackageManager().getResourcesForApplication(PKG);
++            }
++            localizedResources = res;
+             mascot = loadBitmap(res, R.drawable.stanza_mascot);
+             searchMascot = loadBitmap(res, R.drawable.stanza_mascot_search);
+             messages = new String[]{
+@@ -118,6 +129,7 @@ final class MascotCompanion implements AliveCompanion {
+             };
+         } catch (Throwable t) {
+             Log.w(TAG, "mascot resources unavailable: " + t);
++            localizedResources = null;
+             mascot = null;
+             searchMascot = null;
+             messages = new String[]{""};
+@@ -276,15 +288,19 @@ final class MascotCompanion implements AliveCompanion {
+     }
+ 
+     /** Bars (groups of four beats) left when the tempo is known, otherwise seconds. */
+-    private static String interludeLabel(long remainingMs, int bpm) {
++    private String interludeLabel(long remainingMs, int bpm) {
+         long ms = Math.max(0L, remainingMs);
+         if (bpm > 0) {
+             double beats = ms * bpm / 60000.0;
+             int bars = Math.min(99, Math.max(1, (int) Math.ceil(beats / 4.0 - 0.05)));
+-            return bars == 1 ? "1 bar" : bars + " bars";
++            return localizedResources != null
++                    ? localizedResources.getQuantityString(R.plurals.companion_bars, bars, bars)
++                    : (bars == 1 ? "1 bar" : bars + " bars");
+         }
+         int secs = Math.max(1, (int) Math.ceil(ms / 1000.0));
+-        return secs + "s";
++        return localizedResources != null
++                ? localizedResources.getString(R.string.companion_seconds, secs)
++                : secs + "s";
+     }
+ 
+     @Override public boolean pageHit(float x, float y) {
+diff --git a/src/main/res/values-vi/strings.xml b/src/main/res/values-vi/strings.xml
+new file mode 100644
+index 0000000..a744859
+--- /dev/null
++++ b/src/main/res/values-vi/strings.xml
+@@ -0,0 +1,41 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="module_description">Tiện ích hiệu ứng lời bài hát Alive dành cho HyperMusicCover-Enhanced.</string>
++    <string name="schema_group">Hiệu ứng lời bài hát</string>
++    <string name="schema_mode">Kiểu hiệu ứng Alive</string>
++    <string name="schema_mode_summary">Chọn kiểu chuyển động và hiệu ứng lời bài hát trên màn hình khóa. Nếu tắt, lời bài hát sẽ dùng hoạt ảnh mặc định.</string>
++    <string name="schema_mode_off">Tắt</string>
++    <string name="schema_mode_subtle">Nhẹ nhàng</string>
++    <string name="schema_mode_dramatic">Mạnh mẽ</string>
++    <string name="schema_mode_eye_candy">Rực rỡ</string>
++    <string name="schema_mode_metaphor">Mực in (Metaphor)</string>
++    <string name="schema_mode_poster">Chữ áp phích</string>
++    <string name="schema_mode_doodle">Chữ vẽ tay</string>
++    <string name="schema_mode_cutout">Chữ cắt dán</string>
++
++    <string name="schema_companion_group">Linh vật theo nhịp</string>
++    <string name="schema_companion">Linh vật theo nhịp</string>
++    <string name="schema_companion_summary">Linh vật nhún nhảy theo nhịp âm trầm trong đoạn nhạc không có lời hát. Nếu cả bài chưa có lời, linh vật sẽ hiện trên một trang riêng. Nút lời bài hát vẫn dùng để tìm lời.</string>
++    <string name="schema_companion_players">Ứng dụng phát nhạc hỗ trợ linh vật</string>
++    <string name="schema_companion_players_summary">Chọn ứng dụng phát nhạc có thể điều khiển linh vật theo nhịp. Nếu không chọn ứng dụng nào, tính năng sẽ áp dụng cho tất cả.</string>
++    <string name="schema_companion_players_all">Tất cả ứng dụng phát nhạc</string>
++    <string name="schema_companion_players_empty">Chưa tìm thấy ứng dụng phát nhạc tương thích. Hãy mở một ứng dụng rồi mở lại mục này.</string>
++    <string name="schema_companion_players_done">Xong</string>
++
++    <string name="companion_message_0">Chưa có lời bài hát, nhưng có mình đây</string>
++    <string name="companion_message_1">Cùng mình nhảy theo nhạc nhé…</string>
++    <string name="companion_message_2">Không có lời, nhưng vẫn còn nhịp điệu</string>
++    <string name="companion_message_3">Đừng lo, mọi chuyện sẽ ổn thôi</string>
++    <string name="companion_message_4">Chưa có lời bài hát…</string>
++    <string name="companion_search_message_0">Đang tìm lời bài hát cho bạn…</string>
++    <string name="companion_search_message_1">Đang kiểm tra lời bài hát…</string>
++    <string name="companion_search_message_2">Đang tra cứu lời bài hát…</string>
++
++    <plurals name="companion_bars">
++        <item quantity="other">%d ô nhịp</item>
++    </plurals>
++    <string name="companion_seconds">%d giây</string>
++    <string name="preview_line_1">Sắc màu sống động</string>
++    <string name="preview_line_2">Tỏa sáng theo nhạc</string>
++    <string name="preview_line_3">Màu từ ảnh bìa</string>
++</resources>
+diff --git a/src/main/res/values-zh/strings.xml b/src/main/res/values-zh/strings.xml
+index 107dd51..0db39c0 100644
+--- a/src/main/res/values-zh/strings.xml
++++ b/src/main/res/values-zh/strings.xml
+@@ -31,4 +31,8 @@
+     <string name="companion_search_message_0">正在寻找歌词…</string>
+     <string name="companion_search_message_1">正在检查歌词…</string>
+     <string name="companion_search_message_2">正在搜索歌词…</string>
++    <plurals name="companion_bars">
++        <item quantity="other">%d 小节</item>
++    </plurals>
++    <string name="companion_seconds">%d 秒</string>
+ </resources>
+diff --git a/src/main/res/values/strings.xml b/src/main/res/values/strings.xml
+index 0d176db..a0ab575 100644
+--- a/src/main/res/values/strings.xml
++++ b/src/main/res/values/strings.xml
+@@ -31,4 +31,12 @@
+     <string name="companion_search_message_0">looking for your lyrics…</string>
+     <string name="companion_search_message_1">checking for lyrics…</string>
+     <string name="companion_search_message_2">searching for lyrics…</string>
++    <plurals name="companion_bars">
++        <item quantity="one">%d bar</item>
++        <item quantity="other">%d bars</item>
++    </plurals>
++    <string name="companion_seconds">%ds</string>
++    <string name="preview_line_1">alive in every color</string>
++    <string name="preview_line_2">glow with the music</string>
++    <string name="preview_line_3">painted by the cover</string>
+ </resources>

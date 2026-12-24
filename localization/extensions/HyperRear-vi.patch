@@ -1,0 +1,35 @@
+diff --git a/app/src/main/res/values-vi/strings.xml b/app/src/main/res/values-vi/strings.xml
+new file mode 100644
+index 0000000..b4cacd3
+--- /dev/null
++++ b/app/src/main/res/values-vi/strings.xml
+@@ -0,0 +1,29 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Vietnamese labels for the settings schema rendered by HMC-E. -->
++<resources>
++    <string name="xiaomi_lyrics">Lời bài hát toàn màn hình kiểu Xiaomi</string>
++    <string name="xiaomi_lyrics_summary">Hiển thị lời bài hát theo chiều cao màn hình, với màu lấy từ ảnh bìa và hiệu ứng phản chiếu trên chữ như Xiaomi. Giữ nguyên vòng quanh camera và các nút bên phải.</string>
++    <string name="gradient_background">Nền chuyển sắc</string>
++    <string name="gradient_background_summary">Áp dụng hiệu ứng chuyển động của các mảng màu lấy từ ảnh bìa trong HMC-E cho toàn bộ nền trình phát và trang lời bài hát trên màn hình sau.</string>
++    <string name="gradient_style">Kiểu chuyển sắc</string>
++    <string name="gradient_style_summary">Sử dụng các kiểu chuyển sắc giống HMC-E.</string>
++    <string name="gradient_regions">Chuyển sắc</string>
++    <string name="gradient_mesh">Chuyển sắc dạng lưới</string>
++    <string name="player">Trình phát trên màn hình sau</string>
++    <string name="player_summary">Thay thẻ nhạc gốc trên màn hình sau bằng trình phát mới, sử dụng lời bài hát và dải phổ âm thanh do HMC-E cung cấp. Màn hình sau sẽ chớp nhẹ khi thay đổi tùy chọn.</string>
++    <string name="unsupported">Chỉ hỗ trợ Xiaomi 17 Pro, 17 Pro Max, 18 Pro và 18 Pro Max.</string>
++    <string name="volume">Vòng âm lượng</string>
++    <string name="volume_summary">Khi điều chỉnh âm lượng, vòng quanh camera sau hiển thị mức âm lượng hiện tại.</string>
++    <string name="progress_ring">Vòng tiến trình khi hiện lời bài hát</string>
++    <string name="progress_ring_summary">Khi mở lời bài hát, thanh tiến trình phát nhạc chuyển thành vòng quanh camera phía dưới để dành thêm không gian cho lời bài hát.</string>
++    <string name="rest_oled">Nền đen tuyệt đối khi giảm tần số quét</string>
++    <string name="rest_oled_summary">Khi màn hình sau chuyển sang chế độ giảm tần số quét, nền mờ dần về màu đen tuyệt đối thay vì chỉ giảm độ sáng. Các điểm ảnh OLED ở vùng nền được tắt để tiết kiệm pin hơn.</string>
++    <string name="lyrics_size">Cỡ chữ lời bài hát</string>
++    <string name="lyrics_size_summary">Điều chỉnh cỡ chữ lời bài hát trên màn hình sau để dễ đọc.</string>
++    <string name="rest">Thời gian chờ giảm tần số quét</string>
++    <string name="rest_summary">Nếu không chạm vào màn hình trong thời gian đã chọn, màn hình sau sẽ giảm tần số quét để tiết kiệm pin (từ 10 giây đến 60 phút; 0 là không bao giờ giảm).</string>
++    <string name="rest_never_warning">Tần số quét của màn hình sau sẽ luôn ở mức cao nhất và tiêu tốn nhiều pin hơn.</string>
++    <string name="tab_lyrics">Lời bài hát</string>
++    <string name="tab_look">Giao diện</string>
++    <string name="tab_rest">Tiết kiệm pin</string>
++</resources>
