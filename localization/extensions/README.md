@@ -8,3 +8,5 @@ Each extension is patched directly from its pinned upstream commit in build-suit
 - [HyperStanza](https://github.com/puhboo/HyperStanza/tree/ebe7faeef742a1533f329e93bf63aaa9b27c5d55)
 
 All original licenses and notices remain in the corresponding source trees. The patches are translations and locale plumbing only, not changes to signature verification or component logic. The CI generates a new test certificate shared by all five APKs in that run. It is not an official signing key. No private key is published. On standard Android, a differently signed APK cannot update an existing installation. Future preview builds may have another test certificate. Download the suite together; avoid mixing differently signed official or preview APKs.
+
+The runner SDK manager only provides API 37.2; the extension builds use the host's minor compile SDK, keeping minSdk and targetSdk untouched.
