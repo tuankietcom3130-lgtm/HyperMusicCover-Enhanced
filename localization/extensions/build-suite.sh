@@ -75,7 +75,7 @@ build_extension() {
 build_extension HyperCanvas Lewewe/HyperCanvas 27e79cc5bd33cd4088b55c65a421352d3505be81 0.2.0-beta com.yzc26623.HyperCanvas root testDebugUnitTest
 build_extension HyperImmersive Lewewe/HyperImmersive 995676b774a080129862d48e659c8e50f16374ad 0.4.1-beta com.yzc26623.HyperImmersive app :app:testDebugUnitTest
 build_extension HyperRear Lewewe/HyperRear 631a7034c5fc31f46c83b04816deee8b6f7a796a 0.6.2-beta com.yzc26623.HyperRear app :app:testDebugUnitTest
-build_extension HyperStanza puhboo/HyperStanza ebe7faeef742a1533f329e93bf63aaa9b27c5d55 0.1.6-alpha com.puhboo.hyperstanza root testReleaseUnitTest
+build_extension HyperStanza puhboo/HyperStanza ebe7faeef742a1533f329e93bf63aaa9b27c5d55 0.1.6-alpha com.puhboo.hyperstanza root testDebugUnitTest
 printf '\nAll five APKs signed by the same test certificate: %s\n' "$SIGNER" >> "$DIST/versions.txt"
 (cd "$DIST" && sha256sum -- *.apk > SHA256SUMS)
 echo "Same valid test signer verified for all five APKs."
