@@ -55,28 +55,7 @@ build_extension() {
   # This affects compilation only. The original minSdk/targetSdk and every runtime setting are retained.
   local gradle_file="$src/build.gradle.kts"
   if [[ "$module" == app ]]; then gradle_file="$src/app/build.gradle.kts"; fi
-  grep -qE '^    compileSdk = 37
-    (cd "$src" && JAVA_HOME="$JAVA_HOME_25_X64" bash gradlew --no-daemon "$tests" :app:assembleRelease --stacktrace)
-    apkdir="$src/app/build/outputs/apk/release"
-  else
-    (cd "$src" && JAVA_HOME="$JAVA_HOME_25_X64" bash gradlew --no-daemon "$tests" assembleRelease --stacktrace)
-    apkdir="$src/build/outputs/apk/release"
-  fi
-  mapfile -t apkfiles < <(find "$apkdir" -maxdepth 1 -type f -name '*.apk' ! -name '*unsigned*')
-  test "${#apkfiles[@]}" -eq 1
-  cp "${apkfiles[0]}" "$DIST/$name-$version-vi.apk"
-  printf '\n%s source: %s @ %s\n' "$name" "$repo" "$pin" >> "$DIST/versions.txt"
-  verify_apk "$DIST/$name-$version-vi.apk" "$pkg"
-  echo "::endgroup::"
-}
-build_extension HyperCanvas Lewewe/HyperCanvas 27e79cc5bd33cd4088b55c65a421352d3505be81 0.2.0-beta com.yzc26623.HyperCanvas root testDebugUnitTest
-build_extension HyperImmersive Lewewe/HyperImmersive 995676b774a080129862d48e659c8e50f16374ad 0.4.1-beta com.yzc26623.HyperImmersive app :app:testDebugUnitTest
-build_extension HyperRear Lewewe/HyperRear 631a7034c5fc31f46c83b04816deee8b6f7a796a 0.6.2-beta com.yzc26623.HyperRear app :app:testDebugUnitTest
-build_extension HyperStanza puhboo/HyperStanza ebe7faeef742a1533f329e93bf63aaa9b27c5d55 0.1.6-alpha com.puhboo.hyperstanza root testReleaseUnitTest
-printf '\nAll five APKs signed by the same test certificate: %s\n' "$SIGNER" >> "$DIST/versions.txt"
-(cd "$DIST" && sha256sum -- *.apk > SHA256SUMS)
-echo "Same valid test signer verified for all five APKs."
- "$gradle_file"
+  grep -qE '^    compileSdk = 37$' "$gradle_file"
   sed -i 's/^    compileSdk = 37$/    compileSdk { version = release(37) { minorApiLevel = 2 } }/' "$gradle_file"
   write_signing "$src"
   if [[ "$module" == app ]]; then
