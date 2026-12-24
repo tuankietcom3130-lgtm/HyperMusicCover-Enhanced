@@ -23,14 +23,16 @@ jobs:
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           "$sdkmanager" "platform-tools" "platforms;android-37.2" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - name: Build translation preview and run unit tests
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease -PmcFast=true -PmcVersionSuffix=-vi-test --stacktrace
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease -PmcFast=true --stacktrace
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk dist/HMCEnhanced-1.2.0-vi-test.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs dist/HMCEnhanced-1.2.0-vi-test.apk
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging dist/HMCEnhanced-1.2.0-vi-test.apk | head -20
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging dist/HMCEnhanced-1.2.0-vi-test.apk | sed -n '1,20p'
       - name: Upload signed preview APK
         uses: actions/upload-artifact@v4
         with:
