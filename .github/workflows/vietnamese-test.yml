@@ -1,0 +1,39 @@
+name: Vietnamese translation preview
+on:
+  push:
+    branches: [build/vi-1.2.0]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.repository == 'tuankietcom3130-lgtm/HyperMusicCover-Enhanced'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager "platform-tools" "platforms;android-37.2" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build translation preview and run unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease -PmcFast=true -PmcVersionSuffix=-vi-test --stacktrace
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/HMCEnhanced-1.2.0-vi-test.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs dist/HMCEnhanced-1.2.0-vi-test.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging dist/HMCEnhanced-1.2.0-vi-test.apk | head -20
+      - name: Upload signed preview APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HMCEnhanced-1.2.0-vi-test
+          path: dist/HMCEnhanced-1.2.0-vi-test.apk
+          if-no-files-found: error
+          retention-days: 30
